@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<title>Painel de Disponibilidade</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+:root{
+
+    --bg:#03050a;
+    --grid:rgba(0,220,255,.05);
+    --panel:rgba(9,20,32,.55);
+    --panel-border:rgba(0,225,255,.25);
+    --cyan:#00e5ff;
+    --violet:#a259ff;
+    --text:#eaf6ff;
+    --muted:#5c7c93;
+
+    --available:#39ff9c;
+    --situational:#ffc93c;
+    --emergency:#ff3b6b;
+    --periodic:#00e5ff;
+    --unknown:#5c7c93;
+
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+html{
+    font-size:clamp(14px, 1vw + 0.5vh, 22px);
+}
+
+body{
+
+    background:
+        radial-gradient(ellipse 1200px 600px at 50% 0%, rgba(0,180,255,.10), transparent 60%),
+        radial-gradient(ellipse 900px 500px at 90% 90%, rgba(162,89,255,.08), transparent 60%),
+        var(--bg);
+    background-attachment:fixed;
+    color:var(--text);
+    font-family:'Rajdhani',sans-serif;
+    min-height:100vh;
+    padding-bottom:clamp(60px, 8vh, 90px);
+    position:relative;
+    overflow-x:hidden;
+
+}
+
+body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size:48px 48px;
+    mask-image:radial-gradient(ellipse 80% 60% at 50% 20%, #000 30%, transparent 90%);
+    pointer-events:none;
+    z-index:0;
+}
+
+/* ================= HEADER ================= */
+
+header{
+
+    position:relative;
+    z-index:2;
+
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:10px;
+
+    padding:clamp(18px,2.6vh,26px) clamp(20px,4vw,48px);
+
+    border-bottom:1px solid rgba(0,225,255,.15);
+    background:linear-gradient(180deg, rgba(0,180,255,.06), transparent);
+
+}
+
+.titulo{
+    display:flex;
+    align-items:center;
+    gap:clamp(10px,1vw,16px);
+}
+
+.titulo .icone{
+    font-size:clamp(20px,2vw + 0.5rem,30px);
+    color:var(--cyan);
+    filter:drop-shadow(0 0 10px rgba(0,229,255,.7));
+}
+
+header h1{
+
+    font-family:'Orbitron',sans-serif;
+    font-weight:700;
+    font-size:clamp(20px, 2.4vw + 0.8rem, 34px);
+    letter-spacing:5px;
+    text-transform:uppercase;
+    color:var(--text);
+    text-shadow:0 0 18px rgba(0,229,255,.35);
+
+}
+
+header h1 span{
+    background:linear-gradient(90deg, var(--cyan), var(--violet));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+}
+
+.pulso{
+    display:inline-block;
+    width:9px;height:9px;
+    border-radius:50%;
+    background:var(--available);
+    box-shadow:0 0 10px var(--available);
+    margin-left:14px;
+    animation:pulso 1.8s ease-in-out infinite;
+    vertical-align:middle;
+}
+
+@keyframes pulso{
+    0%,100%{ opacity:1; transform:scale(1); }
+    50%{ opacity:.35; transform:scale(.7); }
+}
+
+#relogio{
+    text-align:right;
+    font-family:'Orbitron',sans-serif;
+}
+
+#hora{
+
+    font-size:clamp(20px, 2vw + 0.9rem, 34px);
+    font-weight:700;
+    color:var(--cyan);
+    letter-spacing:2px;
+    text-shadow:0 0 16px rgba(0,229,255,.45);
+
+}
+
+#dataAtual{
+
+    font-family:'Rajdhani',sans-serif;
+    font-size:clamp(12px, 1vw + 0.4rem, 16px);
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:3px;
+    font-weight:600;
+
+}
+
+/* ================= LEGENDA ================= */
+
+.legend{
+    position:relative;
+    z-index:2;
+    display:flex;
+    gap:22px;
+    flex-wrap:wrap;
+    padding:16px clamp(20px,4vw,48px) 0;
+    font-family:'Orbitron',sans-serif;
+    font-size:11px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--muted);
+}
+.legend span{ display:inline-flex; align-items:center; gap:8px; }
+.legend .dot{
+    width:8px;height:8px;border-radius:50%;
+    box-shadow:0 0 8px currentColor;
+}
+.legend .count {
+    font-weight: 700;
+    font-size: 13px;
+    margin-left: 2px;
+}
+
+/* ================= PAINEL / TABELA ================= */
+
+main{
+
+    position:relative;
+    z-index:2;
+    padding:clamp(20px,3vw,40px);
+    overflow-x:auto;
+
+}
+
+.moldura{
+
+    max-width:1700px;
+    margin:0 auto;
+    position:relative;
+
+    background:var(--panel);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border:1px solid var(--panel-border);
+    border-radius:16px;
+    box-shadow:
+        0 0 0 1px rgba(0,229,255,.05),
+        0 20px 60px rgba(0,0,0,.55),
+        inset 0 0 40px rgba(0,180,255,.04);
+
+    padding:clamp(6px,1vw,14px);
+    overflow:hidden;
+
+}
+
+.moldura .canto{
+    position:absolute;
+    width:22px;height:22px;
+    border:2px solid var(--cyan);
+    opacity:.75;
+    filter:drop-shadow(0 0 6px rgba(0,229,255,.6));
+    z-index:3;
+}
+
+.canto.tl{ top:-1px; left:-1px; border-right:none; border-bottom:none; border-radius:16px 0 0 0; }
+.canto.tr{ top:-1px; right:-1px; border-left:none; border-bottom:none; border-radius:0 16px 0 0; }
+.canto.bl{ bottom:-1px; left:-1px; border-right:none; border-top:none; border-radius:0 0 0 16px; }
+.canto.br{ bottom:-1px; right:-1px; border-left:none; border-top:none; border-radius:0 0 16px 0; }
+
+.moldura .scan{
+    position:absolute;
+    left:0; right:0;
+    height:120px;
+    top:-120px;
+    background:linear-gradient(180deg, transparent, rgba(0,229,255,.06), transparent);
+    animation:scan 7s linear infinite;
+    pointer-events:none;
+    z-index:1;
+}
+
+@keyframes scan{
+    0%{ top:-120px; }
+    100%{ top:100%; }
+}
+
+table{
+
+    width:100%;
+    border-collapse:separate;
+    border-spacing:0 8px;
+    min-width:420px;
+    position:relative;
+    z-index:2;
+
+}
+
+thead th{
+
+    font-family:'Orbitron',sans-serif;
+    background:transparent;
+    color:var(--muted);
+    padding:clamp(8px,1.2vw,14px) clamp(12px,1.6vw,20px);
+    font-size:clamp(11px, 0.7vw + 0.4rem, 14px);
+    letter-spacing:3px;
+    text-transform:uppercase;
+    text-align:left;
+    font-weight:500;
+    border-bottom:1px solid rgba(0,225,255,.15);
+
+}
+
+tbody tr{
+
+    background:linear-gradient(90deg, rgba(0,180,255,.06), rgba(255,255,255,.02) 40%);
+    box-shadow:inset 0 0 0 1px rgba(0,225,255,.08);
+    transition:.25s;
+    cursor:pointer;
+
+}
+
+tbody tr:hover{
+
+    background:linear-gradient(90deg, rgba(0,229,255,.14), rgba(162,89,255,.06) 60%);
+    box-shadow:inset 0 0 0 1px rgba(0,229,255,.35);
+
+}
+
+td{
+
+    padding:clamp(12px,1.6vw,20px) clamp(12px,1.6vw,20px);
+    text-align:left;
+    font-size:clamp(15px, 1vw + 0.6rem, 22px);
+    font-weight:600;
+    letter-spacing:1px;
+    color:var(--text);
+
+}
+
+td:first-child{
+    border-radius:8px 0 0 8px;
+    font-family:'Orbitron',sans-serif;
+    font-weight:600;
+    font-size:clamp(13px, 0.85vw + 0.5rem, 18px);
+    letter-spacing:2px;
+}
+
+td:last-child{
+    border-radius:0 8px 8px 0;
+}
+
+@keyframes destaque{
+    0%{ box-shadow:0 0 0 rgba(0,229,255,0); }
+    30%{ box-shadow:0 0 18px rgba(0,229,255,.55); color:var(--cyan); }
+    100%{ box-shadow:0 0 0 rgba(0,229,255,0); }
+}
+
+td.flip{
+    animation:destaque .9s ease-out;
+    border-radius:6px;
+}
+
+/* ================= STATUS ================= */
+
+.status{
+
+    font-family:'Orbitron',sans-serif;
+    font-weight:600;
+    font-size:clamp(11px, 0.7vw + 0.4rem, 15px);
+    letter-spacing:2px;
+    text-transform:uppercase;
+    display:inline-flex;
+    align-items:center;
+    gap:9px;
+    padding:6px 12px;
+    border-radius:20px;
+    background:rgba(255,255,255,.03);
+    box-shadow:inset 0 0 0 1px currentColor;
+
+}
+
+.status::before{
+    content:"";
+    width:7px;height:7px;
+    border-radius:50%;
+    background:currentColor;
+    box-shadow:0 0 8px currentColor;
+    flex-shrink:0;
+}
+
+.st-available   { color: var(--available); }
+.st-situational { color: var(--situational); }
+.st-emergency   { color: var(--emergency); }
+.st-periodic    { color: var(--periodic); }
+.st-unknown     { color: var(--unknown); }
+
+/* ================= DRAWER (histórico) ================= */
+
+#overlay{
+    position: fixed; inset:0;
+    background: rgba(0,5,10,0.6);
+    backdrop-filter: blur(2px);
+    opacity:0; pointer-events:none;
+    transition: opacity 0.2s ease;
+    z-index: 30;
+}
+#overlay.open{ opacity:1; pointer-events:auto; }
+
+#drawer{
+    position: fixed;
+    top:0; right:0; bottom:0;
+    width: min(420px, 92vw);
+    background: #060c15;
+    border-left: 1px solid var(--panel-border);
+    box-shadow: -20px 0 60px rgba(0,0,0,.6);
+    transform: translateX(100%);
+    transition: transform 0.25s ease;
+    z-index: 31;
+    display:flex;
+    flex-direction: column;
+}
+#drawer.open{ transform: translateX(0); }
+
+#drawer .drawer-head{
+    padding: 22px 24px;
+    border-bottom: 1px solid rgba(0,225,255,.15);
+    display:flex;
+    justify-content: space-between;
+    align-items:flex-start;
+    background:linear-gradient(180deg, rgba(0,180,255,.08), transparent);
+}
+#drawer .drawer-head h2{
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+    font-size: 26px;
+    letter-spacing: 3px;
+    margin: 0;
+    color:var(--text);
+    text-shadow:0 0 14px rgba(0,229,255,.3);
+}
+#drawer .close-btn{
+    background:none; border:none; color: var(--muted);
+    font-size: 20px; cursor:pointer; line-height:1; padding: 4px 8px;
+}
+#drawer .close-btn:hover{ color: var(--cyan); }
+
+#drawer .history{
+    padding: 10px 24px 30px;
+    overflow-y: auto;
+}
+.hist-row{
+    display:flex;
+    justify-content: space-between;
+    align-items:center;
+    padding: 13px 0;
+    border-bottom: 1px solid rgba(0,225,255,.1);
+    font-size: 14px;
+    letter-spacing: 1px;
+}
+.hist-row .hdate{ color: var(--muted); font-family:'Rajdhani',sans-serif; }
+
+.empty-state{
+    color: var(--muted);
+    font-size: 13px;
+    padding: 40px 0;
+    text-align:center;
+    letter-spacing:1px;
+}
+
+/* ================= FOOTER ================= */
+
+footer{
+
+    position:fixed;
+    bottom:0;
+    z-index:5;
+
+    width:100%;
+
+    background:rgba(4,9,15,.75);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    border-top:1px solid rgba(0,225,255,.15);
+
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:6px;
+
+    padding:clamp(9px,1.5vh,13px) clamp(16px,3vw,28px);
+
+    font-family:'Rajdhani',sans-serif;
+    font-size:clamp(11px, 0.8vw + 0.4rem, 15px);
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    font-weight:600;
+    color:var(--muted);
+
+}
+
+footer #ultima{
+    color:var(--cyan);
+}
+
+footer.error #ultima{
+    color:var(--emergency);
+}
+
+/* ================= CELULARES ================= */
+
+@media (max-width:600px){
+
+    header{
+        flex-direction:column;
+        align-items:flex-start;
+        text-align:left;
+    }
+
+    #relogio{
+        text-align:left;
+        width:100%;
+    }
+
+    table, thead, tbody, th, td, tr{
+        display:block;
+    }
+
+    table{
+        min-width:0;
+        border-spacing:0;
+    }
+
+    thead tr{
+        position:absolute;
+        top:-9999px;
+        left:-9999px;
+    }
+
+    tbody tr{
+        margin-bottom:10px;
+        border-radius:10px;
+        overflow:hidden;
+        padding:6px 0;
+    }
+
+    td{
+        text-align:right;
+        padding-left:46%;
+        border-radius:0 !important;
+        position:relative;
+    }
+
+    td::before{
+        content:attr(data-rotulo);
+        position:absolute;
+        left:14px;
+        top:50%;
+        transform:translateY(-50%);
+        width:40%;
+        text-align:left;
+        font-family:'Orbitron',sans-serif;
+        font-weight:500;
+        letter-spacing:1.5px;
+        text-transform:uppercase;
+        font-size:.65rem;
+        color:var(--muted);
+    }
+
+    footer{
+        flex-direction:column;
+        text-align:center;
+    }
+
+    body{
+        padding-bottom:clamp(74px, 15vh, 104px);
+    }
+
+}
+
+@media (min-width:601px) and (max-width:1024px){
+    header h1{
+        font-size:clamp(20px, 3vw, 28px);
+        letter-spacing:3px;
+    }
+}
+
+@media (min-width:1600px){
+    html{ font-size:clamp(20px, 1vw + 0.6vh, 30px); }
+    header h1{ letter-spacing:7px; }
+}
+
+@media (min-width:2400px){
+    html{ font-size:clamp(26px, 1vw + 0.8vh, 40px); }
+}
+
+@media (prefers-reduced-motion:reduce){
+    td.flip, .moldura .scan, .pulso{ animation:none; }
+    #drawer, #overlay{ transition:none; }
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<div class="titulo">
+<span class="icone">◈</span>
+<h1>Painel <span>de Disponibilidade</span></h1>
+<span class="pulso" title="Ao vivo"></span>
+</div>
+
+<div id="relogio">
+<div id="hora"></div>
+<div id="dataAtual"></div>
+</div>
+
+</header>
+
+<div class="legend">
+  <span style="color:var(--available)"><i class="dot" style="background:var(--available)"></i>Disponível <span id="count-disponivel" class="count">(0)</span></span>
+  <span style="color:var(--situational)"><i class="dot" style="background:var(--situational)"></i>Situacional <span id="count-situacional" class="count">(0)</span></span>
+  <span style="color:var(--emergency)"><i class="dot" style="background:var(--emergency)"></i>Emergência <span id="count-emergencia" class="count">(0)</span></span>
+  <span style="color:var(--periodic)"><i class="dot" style="background:var(--periodic)"></i>Periodicidade <span id="count-periodicidade" class="count">(0)</span></span>
+</div>
+
+<main>
+
+<div class="moldura">
+
+<span class="canto tl"></span>
+<span class="canto tr"></span>
+<span class="canto bl"></span>
+<span class="canto br"></span>
+<span class="scan"></span>
+
+<table>
+
+<thead>
+<tr>
+<th>Aeronave</th>
+<th>Status</th>
+<th>Última Atualização</th>
+</tr>
+</thead>
+
+<tbody id="tabela">
+<tr>
+<td colspan="3" style="text-align:center;color:var(--muted);letter-spacing:2px;">
+Carregando dados...
+</td>
+</tr>
+</tbody>
+
+</table>
+
+</div>
+
+</main>
+
+<div id="overlay"></div>
+<div id="drawer">
+  <div class="drawer-head">
+    <h2 id="drawer-title">—</h2>
+    <button class="close-btn" id="close-btn" aria-label="Fechar">✕</button>
+  </div>
+  <div class="history" id="drawer-history"></div>
+</div>
+
+<footer>
+<div>Atualização automática a cada 1 min</div>
+<div id="ultima">Última atualização: --</div>
+</footer>
+
+<script>
+
+/* ====== CONFIGURAÇÃO ======
+   Coloque aqui a URL do Apps Script publicado como Web App
+   (mesmo padrão do painel de voos: .../exec)
+   Veja o arquivo Code.gs de referência para gerar essa URL. */
+const URL_SCRIPT = "https://script.google.com/macros/s/AKfycbyBoZ6KOeWGufz1AyR5ghNmie6J4PPSR51raGfJl7YGhw34PTgpzjRqUBSEAlKkRFzH/exec";
+
+let ultimoEstado={};
+
+/* ================= Relógio ================= */
+
+function atualizarRelogio(){
+  const agora=new Date();
+  document.getElementById("hora").innerHTML = agora.toLocaleTimeString('pt-BR');
+  document.getElementById("dataAtual").innerHTML = agora.toLocaleDateString('pt-BR',{
+    weekday:'long', day:'2-digit', month:'long', year:'numeric'
+  });
+}
+setInterval(atualizarRelogio,1000);
+atualizarRelogio();
+
+/* ================= Status ================= */
+
+const STATUS_MAP = {
+  "disponivel": { label: "Disponível", cls: "available" },
+  "situacional": { label: "Situacional", cls: "situational" },
+  "emergencia": { label: "Emergência", cls: "emergency" },
+  "periodicidade": { label: "Periodicidade", cls: "periodic" }
+};
+
+function normalize(str){
+  return (str || "").toString().trim().toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function statusInfo(raw){
+  const key = normalize(raw);
+  return STATUS_MAP[key] || { label: raw ? raw : "Sem dados", cls: "unknown" };
+}
+
+/* Aceita tanto "16/07/2026 15:45:15" (já formatado pelo Apps Script)
+   quanto "2026-07-16T15:45:15.000Z" (Date "cru" serializado em ISO)
+   e sempre devolve no formato dd/MM/yyyy HH:mm:ss no horário local. */
+function formatarDataHora(valor){
+  if (!valor) return "";
+  const texto = String(valor).trim();
+
+  const isoRegex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/;
+  if (isoRegex.test(texto)) {
+    const d = new Date(texto);
+    if (!isNaN(d.getTime())) {
+      const pad = n => String(n).padStart(2, "0");
+      return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+  }
+
+  return texto; // já vem formatado (ex: dd/MM/yyyy HH:mm:ss)
+}
+
+/* ================= Atualização ================= */
+
+async function atualizar(){
+
+  const rodape = document.getElementById("ultima");
+  const footerEl = document.querySelector("footer");
+
+  try{
+
+    const resposta = await fetch(URL_SCRIPT + (URL_SCRIPT.includes("?") ? "&" : "?") + "t=" + Date.now());
+    if(!resposta.ok) throw new Error("HTTP " + resposta.status);
+    const linhas = await resposta.json();
+
+    if(!Array.isArray(linhas) || linhas.length === 0){
+      throw new Error("Planilha sem linhas de dados.");
+    }
+
+    // A primeira chave de cada objeto é a coluna de data (coluna A da planilha),
+    // as demais chaves são os prefixos das aeronaves (colunas B..K).
+    const chaves = Object.keys(linhas[0]);
+    const chaveData = chaves[0];
+    const prefixos = chaves.slice(1);
+
+    const aeronaves = prefixos.map(prefixo => {
+      const historico = linhas
+        .filter(l => l[prefixo] !== undefined && String(l[prefixo]).trim() !== "")
+        .map(l => ({ data: formatarDataHora(l[chaveData]), raw: String(l[prefixo]).trim() }))
+        .reverse(); // mais recente primeiro
+
+      return { prefixo, atual: historico[0] || null, historico };
+    });
+
+    renderTabela(aeronaves);
+    atualizarContagem(aeronaves);
+
+    rodape.innerHTML = "Última atualização: " + new Date().toLocaleTimeString('pt-BR');
+    footerEl.classList.remove("error");
+
+  }catch(err){
+    console.error(err);
+    document.getElementById("tabela").innerHTML = `
+      <tr>
+        <td colspan="3" style="text-align:center;color:var(--emergency);letter-spacing:2px;">
+          Sincronizando Dados
+        </td>
+      </tr>
+    `;
+    rodape.innerHTML = "Falha na sincronização: " + err.message;
+    footerEl.classList.add("error");
+  }
+}
+
+function renderTabela(aeronaves){
+
+  const corpoAnterior = ultimoEstado;
+  const novoEstado = {};
+  let html = "";
+
+  aeronaves.forEach(ac => {
+    const info = statusInfo(ac.atual ? ac.atual.raw : null);
+    const dataTexto = ac.atual ? ac.atual.data : "sem registro";
+
+    novoEstado[ac.prefixo] = { status: info.label, data: dataTexto };
+    const anterior = corpoAnterior[ac.prefixo];
+
+    const mudouStatus = !anterior || anterior.status !== info.label;
+    const mudouData = !anterior || anterior.data !== dataTexto;
+
+    html += `
+      <tr data-prefixo="${ac.prefixo}">
+        <td data-rotulo="Aeronave">${ac.prefixo}</td>
+        <td data-rotulo="Status" class="${mudouStatus ? 'flip' : ''}">
+          <span class="status st-${info.cls}">${info.label}</span>
+        </td>
+        <td data-rotulo="Última Atualização" class="${mudouData ? 'flip' : ''}">${dataTexto}</td>
+      </tr>
+    `;
+  });
+
+  ultimoEstado = novoEstado;
+
+  const tabela = document.getElementById("tabela");
+  tabela.innerHTML = html;
+
+  // clique na linha abre o histórico
+  tabela.querySelectorAll("tr[data-prefixo]").forEach(tr => {
+    tr.addEventListener("click", () => {
+      const prefixo = tr.getAttribute("data-prefixo");
+      const ac = aeronaves.find(a => a.prefixo === prefixo);
+      if (ac) abrirDrawer(ac);
+    });
+  });
+}
+
+/* ================= Contagem de Legendas ================= */
+
+function atualizarContagem(aeronaves) {
+  let counts = {
+    disponivel: 0,
+    situacional: 0,
+    emergencia: 0,
+    periodicidade: 0
+  };
+
+  aeronaves.forEach(ac => {
+    if (ac.atual && ac.atual.raw) {
+      const key = normalize(ac.atual.raw);
+      if (counts[key] !== undefined) {
+        counts[key]++;
+      }
+    }
+  });
+
+  document.getElementById("count-disponivel").textContent = `(${counts.disponivel})`;
+  document.getElementById("count-situacional").textContent = `(${counts.situacional})`;
+  document.getElementById("count-emergencia").textContent = `(${counts.emergencia})`;
+  document.getElementById("count-periodicidade").textContent = `(${counts.periodicidade})`;
+}
+
+/* ================= Drawer de histórico ================= */
+
+function abrirDrawer(ac){
+  document.getElementById("drawer-title").textContent = ac.prefixo;
+  const container = document.getElementById("drawer-history");
+  container.innerHTML = "";
+
+  if (ac.historico.length === 0){
+    container.innerHTML = `<div class="empty-state">Nenhum histórico registrado.</div>`;
+  } else {
+    ac.historico.forEach(h => {
+      const info = statusInfo(h.raw);
+      const row = document.createElement("div");
+      row.className = "hist-row";
+      row.innerHTML = `
+        <span class="hdate">${h.data}</span>
+        <span class="status st-${info.cls}">${info.label}</span>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  document.getElementById("drawer").classList.add("open");
+  document.getElementById("overlay").classList.add("open");
+}
+
+function fecharDrawer(){
+  document.getElementById("drawer").classList.remove("open");
+  document.getElementById("overlay").classList.remove("open");
+}
+
+document.getElementById("close-btn").addEventListener("click", fecharDrawer);
+document.getElementById("overlay").addEventListener("click", fecharDrawer);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharDrawer(); });
+
+atualizar();
+setInterval(atualizar, 60000);
+
+</script>
+
+</body>
+
+</html>
